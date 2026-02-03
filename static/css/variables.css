@@ -1,0 +1,82 @@
+:root {
+    /* Cisco Color Palette */
+    --cisco-dark-bg: #1e1e1e;
+    --cisco-darker-bg: #2d2d2d;
+    --cisco-darkest-bg: #3a3a3a;
+    --cisco-light-bg: #4a4a4a;
+    --cisco-card-bg: #ffffff;
+    
+    /* Cisco Brand Colors */
+    --cisco-blue: #049fd9;
+    --cisco-teal: #6cc04a;
+    --cisco-green: #6cc04a;
+    --cisco-red: #e74c3c;
+    --cisco-orange: #ff9800;
+    --cisco-yellow: #ffc107;
+    
+    /* Status Colors */
+    --status-healthy: #6cc04a;
+    --status-warning: #ff9800;
+    --status-critical: #e74c3c;
+    --status-poor: #e74c3c;
+    --status-good: #049fd9;
+    
+    /* Text Colors */
+    --text-primary: #333333;
+    --text-secondary: #666666;
+    --text-tertiary: #999999;
+    --text-inverse: #ffffff;
+    --text-muted: #999999;
+    
+    /* Border Colors */
+    --border-light: #e0e0e0;
+    --border-medium: #cccccc;
+    --border-dark: #999999;
+    
+    /* Typography - Cisco uses system fonts */
+    --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-size-xs: 11px;
+    --font-size-sm: 12px;
+    --font-size-base: 14px;
+    --font-size-md: 16px;
+    --font-size-lg: 18px;
+    --font-size-xl: 24px;
+    --font-size-xxl: 32px;
+    
+    --font-weight-light: 300;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    
+    /* Spacing */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-xxl: 48px;
+    
+    /* Border Radius */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    
+    /* Shadows */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+    
+    /* Layout */
+    --header-height: 56px;
+    --sidebar-width: 200px;
+}
+
+/* Dark theme overrides (if needed) */
+[data-theme="dark"] {
+    --text-primary: #ffffff;
+    --text-secondary: #cccccc;
+    --text-tertiary: #999999;
+    --cisco-card-bg: #2d2d2d;
+    --border-light: #4a4a4a;
+}

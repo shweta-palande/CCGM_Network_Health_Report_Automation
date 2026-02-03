@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Infrastructure Health Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .cisco-header {
+            background: #4a4a4a;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .cisco-logo {
+            color: white;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .cisco-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .cisco-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cisco-btn-primary {
+            background: #049fd9;
+            color: white;
+        }
+
+        .cisco-btn-primary:hover {
+            background: #037ba8;
+        }
+
+        .cisco-btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .cisco-btn-secondary {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .cisco-btn-secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .page-header {
+            background: white;
+            padding: 24px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 400;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .page-meta {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-badge.healthy {
+            color: #6cc04a;
+            background: rgba(108, 192, 74, 0.1);
+        }
+
+        .status-badge.healthy .status-dot {
+            background: #6cc04a;
+        }
+
+        .status-badge.warning {
+            color: #ff9800;
+            background: rgba(255, 152, 0, 0.1);
+        }
+
+        .status-badge.warning .status-dot {
+            background: #ff9800;
+        }
+
+        .status-badge.critical {
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .status-badge.critical .status-dot {
+            background: #e74c3c;
+        }
+
+        /* Report Content */
+        .report-content {
+            background: white;
+            padding: 32px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .report-title {
+            font-size: 32px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 400;
+        }
+
+        .report-subtitle {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .report-date {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .data-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-left: 12px;
+            border-left: 3px solid #049fd9;
+            font-weight: 500;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+            transition: box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #333;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .data-table thead {
+            background: #fafafa;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .data-table tbody tr:hover {
+            background: #fafafa;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-excellent { background: #6cc04a; }
+        .status-good { background: #ff9800; }
+        .status-poor { background: #e74c3c; }
+        .status-na { background: #999; }
+
+        .health-bar {
+            background: #e0e0e0;
+            border-radius: 4px;
+            height: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 11px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 80px 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #049fd9;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 16px;
+            border-radius: 6px;
+            margin: 16px 0;
+        }
+
+        .error h3 {
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .last-updated {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(74, 74, 74, 0.95);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .cisco-header {
+                flex-direction: column;
+                height: auto;
+                padding: 12px;
+            }
+
+            .cisco-header-actions {
+                margin-top: 8px;
+            }
+
+            .container {
+                padding: 12px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            .cisco-header, .last-updated {
+                display: none;
+            }
+            
+            body {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="cisco-header">
+        <div class="cisco-logo">Network Infrastructure Health Report</div>
+        <div class="cisco-header-actions">
+            <button class="cisco-btn cisco-btn-secondary" onclick="loadNetworkData()" id="refreshBtn">Refresh Data</button>
+            <button class="cisco-btn cisco-btn-primary" onclick="exportToPDF()" id="exportBtn" disabled>Export PDF</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="page-header">
+
+            <div class="page-meta">
+
+             <span id="lastUpdate" style="color: #6cc04a;">● 27 Jun 2025, 11:54 am</span>
+            </div>
+        </div>
+
+        <div class="report-content" id="reportContent">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading network data...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="last-updated" id="lastUpdated" style="display: none;">
+        Last updated: <span id="updateTime"></span>
+    </div>
+
+    <script>
+        let networkData = null;
+        let siteHealthChart = null;
+        let controllersData = []; // holds controllers.response array when present
+        //let alertsData = []; // holds alerts.response array when present
+
+        const CONFIG = {
+            API_BASE_URL: 'http://localhost:5000',
+            API_ENDPOINT: '/api/network-summary',
+            REFRESH_INTERVAL: 300000
+        };
+
+        async function testAPI() {
+            console.log('Testing API connectivity...');
+            try {
+                const healthResponse = await fetch('/api/health');
+                console.log('Health check status:', healthResponse.status);
+                
+                if (healthResponse.ok) {
+                    const healthData = await healthResponse.json();
+                    console.log('Health check data:', healthData);
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('API test failed:', error);
+                return false;
+            }
+        }
+
+        // helper to safely extract siteHealthSummaries from several possible payload shapes
+        function findSiteHealthPayload(raw) {
+            if (!raw) return null;
+            // If top-level siteHealthSummaries (and already shaped)
+            if (raw.siteHealthSummaries) {
+                // If it already contains 'response' array, return as-is
+                if (Array.isArray(raw.siteHealthSummaries)) {
+                    return { response: raw.siteHealthSummaries };
+                }
+                return raw.siteHealthSummaries;
+            }
+            // If networkSummary contains siteHealthSummaries
+            if (raw.networkSummary) {
+                if (raw.networkSummary.siteHealthSummaries) {
+                    return Array.isArray(raw.networkSummary.siteHealthSummaries)
+                        ? { response: raw.networkSummary.siteHealthSummaries }
+                        : raw.networkSummary.siteHealthSummaries;
+                }
+                if (raw.networkSummary.response && raw.networkSummary.response.siteHealthSummaries) {
+                    return Array.isArray(raw.networkSummary.response.siteHealthSummaries)
+                        ? { response: raw.networkSummary.response.siteHealthSummaries }
+                        : raw.networkSummary.response.siteHealthSummaries;
+                }
+            }
+            // fallback: raw.response.siteHealthSummaries
+            if (raw.response && raw.response.siteHealthSummaries) {
+                return raw.response.siteHealthSummaries;
+            }
+            return null;
+        }
+
+
+        async function loadNetworkData() {
+            const reportContent = document.getElementById('reportContent');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            
+            reportContent.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Fetching latest network data...</p>
+                </div>
+            `;
+            
+            refreshBtn.disabled = true;
+            exportBtn.disabled = true;
+
+            try {
+                const apiUrl = '/api/network-summary';
+                console.log(`Fetching data from: ${apiUrl}`);
+                
+                const response = await fetch(apiUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                console.log(`Response status: ${response.status}`);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error(`API Error: ${response.status} - ${errorText}`);
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const rawData = await response.json();
+                console.log(`Received raw data:`, rawData);
+
+                if (rawData.error) {
+                    throw new Error(`API Error: ${rawData.message || rawData.error}`);
+                }
+
+                // === Extract controllers array if present ===
+                controllersData = (rawData.controllers && rawData.controllers.response)
+                    ? rawData.controllers.response
+                    : (rawData.controllers || []);
+
+                // === Extract alerts array if present ===
+                // alertsData = (rawData.alerts && rawData.alerts.response)
+                //     ? rawData.alerts.response
+                //     : (rawData.alerts || []);
+
+                // === Extract networkSummary.response if present, else fallback to rawData.response or rawData ===
+                const networkSummaryObj = (rawData.networkSummary && rawData.networkSummary.response)
+                    ? rawData.networkSummary.response
+                    : (rawData.response || rawData);
+
+                console.log('Processed network summary object keys:', Object.keys(networkSummaryObj || {}));
+
+                networkData = networkSummaryObj;                
+                
+                const reportHTML = generateNetworkReport(networkData);
+                reportContent.innerHTML = reportHTML;
+
+                // Render site health chart (look in several locations)
+                try {
+                    const sitePayload = findSiteHealthPayload(rawData);
+                    renderSiteHealthBarChart(sitePayload);
+                } catch (chartErr) {
+                    console.warn('Site health chart render failed:', chartErr);
+                }
+                
+                updateTimestamp();
+                
+                exportBtn.disabled = false;
+                console.log(`Dashboard updated successfully!`);
+
+            } catch (error) {
+                console.error('Error loading network data:', error);
+                
+                const errorMessage = `
+                    <div class="error">
+                        <h3>Unable to load network data</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p><strong>Details:</strong> The dashboard cannot fetch data from the API endpoint.</p>
+                        <h4 style="margin-top: 16px;">Troubleshooting steps:</h4>
+                        <ul style="text-align: left; margin-left: 20px;">
+                            <li>Verify Python server is running: <code>python app.py</code></li>
+                            <li>Check network credentials in <code>NETWORK_CONFIG</code> dictionary</li>
+                            <li>Test API endpoint: <a href="/api/health" target="_blank">/api/health</a></li>
+                            <li>Test data endpoint: <a href="/api/network-summary" target="_blank">/api/network-summary</a></li>
+                            <li>Check browser console (F12) for detailed error messages</li>
+                            <li>Ensure network API (BASE_URL) is accessible and credentials are correct</li>
+                        </ul>
+                    </div>
+                `;
+                
+                reportContent.innerHTML = errorMessage;
+                exportBtn.disabled = true;
+            }
+
+            refreshBtn.disabled = false;
+        }
+
+        function getSampleData() {
+            // No sample data - return null to indicate no data available
+            return null;
+        }
+
+function renderSiteHealthBarChart(siteHealthData) {
+    if (!siteHealthData || !siteHealthData.response) {
+        console.warn('renderSiteHealthBarChart: no input data');
+        return;
+    }
+
+    const sites = siteHealthData.response.filter(
+        site => site.siteName && site.siteHealth !== 'NODATA'
+    );
+
+    if (!sites.length) {
+        console.warn('renderSiteHealthBarChart: empty site list');
+        return;
+    }
+
+    const labels = sites.map(site => site.siteName);
+    const healthValues = sites.map(site =>
+        site.networkDeviceGoodHealthPercentage ?? 0
+    );
+
+    const canvas = document.getElementById('siteHealthBarChart');
+    if (!canvas) {
+        console.warn('siteHealthBarChart canvas not found');
+        return;
+    }
+
+    const ctx = canvas.getContext('2d');
+
+    // Destroy existing chart if re-rendering
+    if (window.siteHealthChart) {
+        window.siteHealthChart.destroy();
+    }
+
+    window.siteHealthChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Good Health (%)',
+                data: healthValues,
+                backgroundColor: '#6a5acd'
+            }]
+        },
+        options: {
+            indexAxis: 'y',   // horizontal bars
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100,
+                    title: {
+                        display: true,
+                        text: 'Percentage of Devices in Good Health'
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => `${ctx.parsed.x}% healthy`
+                    }
+                }
+            }
+        }
+    });
+}
+
+function generateNetworkReport(data) {
+    const endDate = new Date();
+    const startDate = new Date(endDate.getTime() - (7 * 24 * 60 * 60 * 1000));
+
+    const generatedOn = endDate.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    const rangeStart = startDate.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+
+    const rangeEnd = endDate.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+
+    let html = `
+        <div class="report-header">
+            <h1 class="report-title">Network Infrastructure Health Report</h1>
+            <p class="report-date">
+                <strong>${rangeStart}</strong> – <strong>${rangeEnd}</strong>
+            </p>
+            <p class="report-date">
+                Generated on ${generatedOn}
+            </p>
+        </div>
+    `;
+// <-- NEW: Controllers section inserted here (no change to existing layout elsewhere)
+    html += generateControllersSection();
+    html += generateOverallHealthSummary(data);
+    html += generateDeviceCategories(data);
+    html += generateAlertSummary(data);
+
+    // <-- NEW: Alerts table section added here, under Alert Breakdown
+    //html += generateAlertsSection();
+
+    html += generateDetailedHealthMetrics(data);
+
+
+
+    return html;
+}
+
+
+        function generateOverallHealthSummary(data) {
+            const totalDevices = data.networkDeviceCount || 0;
+            const healthyDevices = data.networkDeviceGoodHealthCount || 0;
+            const overallHealth = data.networkDeviceGoodHealthPercentage || 0;
+            const totalEndpoints = data.endpointCount || 0;
+            const totalSites = data.siteCount || 0;
+            const totalAlerts = data.alertCount || 0;
+            
+            return `
+                <div class="data-section">
+                    <h2 class="section-title">Network Overview</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #6cc04a;">${overallHealth}%</div>
+                            <div class="stat-label">Overall Health</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #049fd9;">${totalDevices}</div>
+                            <div class="stat-label">Network Devices</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #e74c3c;">${totalEndpoints}</div>
+                            <div class="stat-label">Endpoints</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #049fd9;">${totalSites}</div>
+                            <div class="stat-label">Sites</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: ${totalAlerts > 0 ? '#e74c3c' : '#6cc04a'};">${totalAlerts}</div>
+                            <div class="stat-label">Active Alerts</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateDeviceCategories(data) {
+            const deviceTypes = [
+                { name: 'Access Devices', count: data.accessDeviceCount, healthy: data.accessDeviceGoodHealthCount, percentage: data.accessDeviceGoodHealthPercentage },
+                { name: 'Distribution Devices', count: data.distributionDeviceCount, healthy: data.distributionDeviceGoodHealthCount, percentage: data.distributionDeviceGoodHealthPercentage },
+                { name: 'Core Devices', count: data.coreDeviceCount, healthy: data.coreDeviceGoodHealthCount, percentage: data.coreDeviceGoodHealthPercentage },
+                { name: 'Router Devices', count: data.routerDeviceCount, healthy: data.routerDeviceGoodHealthCount, percentage: data.routerDeviceGoodHealthPercentage },
+                { name: 'Wireless Devices', count: data.wirelessDeviceCount, healthy: data.wirelessDeviceGoodHealthCount, percentage: data.wirelessDeviceGoodHealthPercentage },
+                { name: 'Access Points', count: data.apDeviceCount, healthy: data.apDeviceGoodHealthCount, percentage: data.apDeviceGoodHealthPercentage },
+                { name: 'WLC Devices', count: data.wlcDeviceCount, healthy: data.wlcDeviceGoodHealthCount, percentage: data.wlcDeviceGoodHealthPercentage }
+            ];
+
+            return `
+                <div class="data-section">
+                    <h2 class="section-title">Device Inventory</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Device Type</th>
+                                <th>Total Count</th>
+                                <th>Healthy</th>
+                                <th>Health %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${deviceTypes.map(device => {
+                                const healthPercent = device.percentage;
+                                let statusClass, statusText;
+                                
+                                if (healthPercent === null) {
+                                    statusClass = 'status-na';
+                                    statusText = 'N/A';
+                                } else if (healthPercent >= 90) {
+                                    statusClass = 'status-excellent';
+                                    statusText = 'Excellent';
+                                } else if (healthPercent >= 70) {
+                                    statusClass = 'status-good';
+                                    statusText = 'Good';
+                                } else {
+                                    statusClass = 'status-poor';
+                                    statusText = 'Needs Attention';
+                                }
+                                
+                                return `
+                                    <tr>
+                                        <td><strong>${device.name}</strong></td>
+                                        <td>${device.count || 0}</td>
+                                        <td>${device.healthy || 0}</td>
+                                        <td>${healthPercent === null ? 'N/A' : healthPercent + '%'}</td>
+                                        <td><span class="status-indicator ${statusClass}"></span>${statusText}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function generateAlertSummary(data) {
+            const alerts = [
+                { type: 'Critical', count: data.criticalAlertCount || 0, color: '#e74c3c' },
+                { type: 'Major', count: data.majorAlertCount || 0, color: '#ff9800' },
+                { type: 'Minor', count: data.minorAlertCount || 0, color: '#ffc107' },
+                { type: 'Info', count: data.infoAlertCount || 0, color: '#049fd9' }
+            ];
+
+            return `
+                <div class="data-section">
+                    <h2 class="section-title">Alert Breakdown</h2>
+                    <div class="stats-grid">
+                        ${alerts.map(alert => `
+                            <div class="stat-card">
+                                <div class="stat-value" style="color: ${alert.color};">${alert.count}</div>
+                                <div class="stat-label">${alert.type} Alerts</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // controllers section
+        function generateControllersSection() {
+            // controllersData is a global set in loadNetworkData()
+            if (!controllersData || !controllersData.length) {
+                return `
+                    <div class="data-section">
+                        <h2 class="section-title">Controller Details</h2>
+                        <p>No controller data available</p>
+                    </div>
+                `;
+            }
+
+            const rows = controllersData.map(ctrl => {
+                const ip = (ctrl.ipAddress || '').trim();
+                const name = ctrl.name || '';
+                const connectivity = ctrl.connectivityStatus || ctrl.connectivity || '';
+                const controller_url = ip ? `https://${ip}`: '';
+
+                return `
+                    <tr>
+                        <td>${ip}</td>
+                        <td>${name}</td>
+                        <td>${connectivity}</td>
+                        <td>
+                            ${controller_url
+                                ? `<a href="${controller_url}" target="_blank" rel="noopener noreferrer">Go to Controller</a>`
+                                : 'N/A'}
+                            </td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <div class="data-section">
+                    <h2 class="section-title">Controller Details</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Controller IP</th>
+                                <th>Name</th>
+                                <th>Connectivity</th>
+                                <th>controller_url</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // // NEW: Alerts table section
+        // function generateAlertsSection() {
+        //     if (!alertsData || !alertsData.length) {
+        //         return `
+        //             <div class="data-section">
+        //                 <h2 class="section-title">Alerts</h2>
+        //                 <p>No alerts available</p>
+        //             </div>
+        //         `;
+        //     }
+
+        //     const rows = alertsData.map(a => {
+        //         const description = a.description || '';
+        //         const name = a.name || a.alertType || '';
+        //         const priority = a.priority || '';
+        //         const impacted = a.impactedControllerCount != null ? a.impactedControllerCount : (a.impactedControllerCount === 0 ? 0 : '');
+
+        //         return `
+        //             <tr>
+        //                 <td>${description}</td>
+        //                 <td>${name}</td>
+        //                 <td>${priority}</td>
+        //                 <td>${impacted}</td>
+        //             </tr>
+        //         `;
+        //     }).join('');
+
+        //     return `
+        //         <div class="data-section">
+        //             <h2 class="section-title">Alerts</h2>
+        //             <table class="data-table">
+        //                 <thead>
+        //                     <tr>
+        //                         <th>Description</th>
+        //                         <th>Name</th>
+        //                         <th>Priority</th>
+        //                         <th>Impacted Controllers</th>
+        //                     </tr>
+        //                 </thead>
+        //                 <tbody>
+        //                     ${rows}
+        //                 </tbody>
+        //             </table>
+        //         </div>
+        //     `;
+        // }
+
+        function generateDetailedHealthMetrics(data) {
+            const endpoints = [
+                { name: 'Wired Endpoints', count: data.wiredEndpointCount || 0, healthy: data.wiredEndpointGoodHealthCount || 0, percentage: data.wiredEndpointGoodHealthPercentage },
+                { name: 'Wireless Endpoints', count: data.wirelessEndpointCount || 0, healthy: data.wirelessEndpointGoodHealthCount || 0, percentage: data.wirelessEndpointGoodHealthPercentage }
+            ];
+
+            return `
+                <div class="data-section">
+                    <h2 class="section-title">Endpoint Health Details</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Endpoint Type</th>
+                                <th>Total Count</th>
+                                <th>Healthy</th>
+                                <th>Unhealthy</th>
+                                <th>Health Percentage</th>
+                                <th>Visual Health</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${endpoints.map(endpoint => {
+                                const unhealthy = (endpoint.count || 0) - (endpoint.healthy || 0);
+                                const healthPercent = endpoint.percentage;
+                                const healthWidth = healthPercent === null ? 0 : healthPercent;
+                                const healthColor = healthPercent === null ? '#999' : healthPercent >= 70 ? '#6cc04a' : '#e74c3c';
+                                
+                                return `
+                                    <tr>
+                                        <td><strong>${endpoint.name}</strong></td>
+                                        <td>${endpoint.count || 0}</td>
+                                        <td style="color: #6cc04a; font-weight: 600;">${endpoint.healthy || 0}</td>
+                                        <td style="color: #e74c3c; font-weight: 600;">${unhealthy}</td>
+                                        <td>${healthPercent === null ? 'N/A' : healthPercent + '%'}</td>
+                                        <td>
+                                            <div class="health-bar">
+                                                <div class="health-fill" style="background: ${healthColor}; width: ${healthWidth}%;"></div>
+                                                <span class="health-text">${healthPercent === null ? 'N/A' : healthPercent + '%'}</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('updateTime').textContent = now.toLocaleTimeString();
+            document.getElementById('lastUpdated').style.display = 'block';
+            document.getElementById('lastUpdate').textContent = '● ' + now.toLocaleString('en-US', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        async function exportToPDF() {
+            if (!networkData) {
+                alert('No data available to export.');
+                return;
+            }
+
+            const exportBtn = document.getElementById('exportBtn');
+            const originalText = exportBtn.textContent;
+            
+            exportBtn.textContent = 'Generating PDF...';
+            exportBtn.disabled = true;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const reportContent = document.getElementById('reportContent');
+                
+                const canvas = await html2canvas(reportContent, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    height: reportContent.scrollHeight,
+                    width: reportContent.scrollWidth
+                });
+
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgData = canvas.toDataURL('image/png');
+                
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                
+                const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                const imgY = 10;
+
+                const scaledHeight = imgHeight * ratio;
+                const pageHeight = pdfHeight - 20;
+                
+                if (scaledHeight <= pageHeight) {
+                    pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, scaledHeight);
+                } else {
+                    let remainingHeight = scaledHeight;
+                    let currentY = 0;
+                    
+                    while (remainingHeight > 0) {
+                        const currentPageHeight = Math.min(pageHeight, remainingHeight);
+                        
+                        pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, scaledHeight, 
+                                   undefined, 'FAST', 0, -currentY);
+                        
+                        remainingHeight -= currentPageHeight;
+                        currentY += currentPageHeight;
+                        
+                        if (remainingHeight > 0) {
+                            pdf.addPage();
+                        }
+                    }
+                }
+
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+                const fileName = `Network_Health_Report_${timestamp}.pdf`;
+                
+                pdf.save(fileName);
+
+            } catch (error) {
+                console.error('PDF generation error:', error);
+                alert('Error generating PDF. Please try again.');
+            } finally {
+                exportBtn.textContent = originalText;
+                exportBtn.disabled = false;
+            }
+        }
+
+        let autoRefreshInterval;
+
+        function startAutoRefresh() {
+            autoRefreshInterval = setInterval(loadNetworkData, CONFIG.REFRESH_INTERVAL);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        window.addEventListener('load', function() {
+            console.log('Dashboard loading...');
+            testAPI();
+            loadNetworkData();
+            startAutoRefresh();
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh();
+            }
+        });
+    </script>
+</body>
+</html>
