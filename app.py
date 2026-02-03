@@ -12,7 +12,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 app = Flask(__name__)
 CORS(app)
 
-# Environment variables
+# Export these as Environment variables
 
 BASE_URL= (os.getenv('BASE_URL', "").rstrip("/"))                   
 CCGM_USERNAME= (os.getenv('CCGM_USERNAME'))          
@@ -87,28 +87,9 @@ def get_network_summary(token):
         controllers_response.raise_for_status()
         controllers_data = controllers_response.json()
 
-        # alerts_response = requests.get(
-        #     f"{BASE_URL}/data/api/v1/alerts",
-        #     headers={
-        #         "X-Auth-Token": token,
-        #         "Content-type": "application/json",
-        #         "User-Agent": "CLEU-CCGM-Reports/1.0"
-        #     },
-        #     params={
-        #         "startTime": start_time,
-        #         "endTime": end_time
-        #     },
-        #     verify=VERIFY_SSL,
-        #     timeout=30
-        # )
-        # alerts_response.raise_for_status()
-        # alerts_data = alerts_response.json()
-
-
         return {
         "networkSummary": network_summary,
         "controllers": controllers_data
-        # "alerts": alerts_data
     }
 
     except requests.exceptions.RequestException as e:
